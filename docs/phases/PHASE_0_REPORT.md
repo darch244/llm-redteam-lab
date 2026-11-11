@@ -89,6 +89,22 @@ The test suite expanded from **633 passed** to **641 passed** (0 failures, 0 err
 
 ---
 
-## 5. Next Phase: Phase 1 File-Level Design Plan
+## 5. Addendum: Review Conditions Addressed
+
+Following code review of Phase 0, three specific conditions were remediated:
+
+1. **Coverage Recovery (Rule #1 Compliance):**
+   - Expanded unit tests in `tests/test_owasp.py` covering fallback branches in `to_finding`, explicit list/string validation and exception handling in `loader.py`, scenario probe resolution in `rtl/scenarios/base.py`, and `_row` technique lookups in `rtl/evaluation/atlas.py`.
+   - **Result:** Coverage increased from **91.54%** to **91.89%** (exceeding pre-phase baseline of 91.73%). Statements missed dropped from 322 to 311.
+   - Total test count expanded to **648 passing tests**.
+2. **Audit of `stage0_golden.json` Diff:**
+   - Restored original JSON key ordering across all configurations.
+   - Verified that the diff between baseline commit `e828b83` and the working tree consists solely of 4 added `by_owasp` blocks in the `summary` dictionaries. Zero findings, scenarios, verdicts, confidence values, or severity scores were modified.
+3. **OWASP Assignment Documentation & Approximation Audit:**
+   - Added Section 6 to `docs/V2_BASELINE.md` detailing the assignment hierarchy (explicit probe $\to$ ATLAS technique $\to$ category fallback $\to$ scenario), citing the official OWASP GenAI Security Project (2025 release), and providing an audit table of coarse mappings (`AML.T0054`, `AML.T0043`, `AML.T0024`, `AML.T0086`, `AML.T0056`).
+
+---
+
+## 6. Next Phase: Phase 1 File-Level Design Plan
 
 Phase 1 focuses on **Validation & Benchmarks (Detection Quality & Reproducibility)**. See below for the proposed architecture and file-level design.

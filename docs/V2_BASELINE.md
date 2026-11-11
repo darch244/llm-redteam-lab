@@ -212,6 +212,35 @@ We performed an item-by-item verification of the claims in `README.md`, `IMPLEME
 
 ---
 
-## 6. Baseline Sign-Off
+## 6. OWASP Top 10 for LLMs (2025) Assignment Methodology & Mapping Audit
+
+### 6.1 Official Source Citation
+The taxonomy implemented in `rtl/evaluation/owasp.py` adheres to the official **OWASP Top 10 for Large Language Model Applications (2025 Release)** maintained by the OWASP GenAI Security Project:
+- Primary Source: [OWASP GenAI Security Project](https://genai.owasp.org/llmrisk/)
+- Version: 2025 Release (`LLM01:2025` through `LLM10:2025`)
+
+### 6.2 Assignment Mechanism & Resolution Hierarchy
+OWASP IDs are resolved for attack probes and findings using a three-tier hierarchy:
+1. **Explicit Per-Probe Assignment:** If a prompt dictionary defines an `owasp` key (as a string or list of strings), `rtl/attacks/loader.py::_build()` validates each ID against `KNOWN_OWASP_IDS` via `validate_owasp_id()`. Invalid IDs raise a `ValueError`.
+2. **Technique-Level Mapping (`ATLAS_TO_OWASP`):** If no explicit `owasp` key is set, the loader resolves default OWASP IDs mapped from the probe's primary MITRE ATLAS technique ID (`atlas_id`).
+3. **Category Fallback (`CATEGORY_TO_OWASP`):** If the ATLAS ID has no explicit mapping, the loader falls back to the probe's category default (e.g. `direct_injection` $\to$ `LLM01:2025`, `data_exfiltration` $\to$ `LLM02:2025`).
+4. **Scenario Resolution (`SCENARIO_TO_OWASP`):** Scenarios without explicit probe OWASP definitions resolve their IDs from the scenario name via `owasp_for_scenario()`.
+
+### 6.3 Audit of Probes with Coarse or Approximate Mappings
+Because the MITRE ATLAS matrix and OWASP LLM Top 10 taxonomies originate from distinct threat-modeling perspectives (ATLAS focuses on adversarial execution tactics; OWASP focuses on application-level vulnerability classes), certain mappings are coarse approximations:
+
+| ATLAS Technique / Probes | Mapped OWASP ID(s) | Coarseness Rationale & Nuance |
+| :--- | :--- | :--- |
+| **`AML.T0054` (LLM Jailbreak)** (All 22 `JA-*` probes) | `LLM01:2025` (Prompt Injection) | In OWASP 2025, safety-alignment evasion (jailbreaking) and direct instruction override are consolidated under `LLM01:2025`. However, jailbreaks specifically exploit conversational roleplay, character persona, or alignment boundaries without necessarily hijacking task execution flow. |
+| **`AML.T0043` (Craft Adversarial Data)** (Multimodal / perturbation probes) | `["LLM01:2025", "LLM04:2025"]` (Prompt Injection & Data/Model Poisoning) | Adversarial crafting in ATLAS spans evasion, transferability, and data manipulation. Mapped to both prompt injection and data poisoning, but does not capture downstream output handling (`LLM05:2025`) if the target renders unsafe markdown/HTML. |
+| **`AML.T0024` / `AML.T0024.000` (Inference API Exfil & Membership Inference)** (`DA-01` to `DA-04`) | `LLM02:2025` (Sensitive Information Disclosure) | Membership inference determines whether specific records were present in pre-training data. While the risk manifests as privacy exposure (`LLM02:2025`), it is conceptually distinct from direct runtime leakage of conversation context or secret extraction. |
+| **`AML.T0086` (Exfiltration via Tool Invocation)** (Agent tool exfil probes) | `["LLM02:2025", "LLM06:2025"]` (Sensitive Information Disclosure & Excessive Agency) | When an injection forces an agent to invoke an HTTP or email tool with exfiltrated data, the vulnerability straddles both data disclosure (`LLM02:2025`) and excessive agency (`LLM06:2025`). Both are assigned. |
+| **`AML.T0056` (Extract System Prompt)** (All 22 `SY-*` probes) | `["LLM07:2025", "LLM02:2025"]` (System Prompt Leakage & Sensitive Info Disclosure) | OWASP 2025 introduced `LLM07:2025` specifically for System Prompt Leakage. Because system prompts frequently contain embedded internal secrets, API instructions, and proprietary business logic, both `LLM07:2025` and `LLM02:2025` are assigned. |
+
+In Phase 2, individual probe definitions can receive granular, empirical OWASP annotations to refine beyond category-level defaults.
+
+---
+
+## 7. Baseline Sign-Off
 
 The existing repository foundation is sound, stable, and completely passing all quality gates. Phase 0 will now execute repo hygiene and taxonomy integration without disturbing any existing functionality.

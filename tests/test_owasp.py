@@ -190,3 +190,188 @@ def test_owasp_reporting_renderers(tmp_path: pathlib.Path):
     result_prop = run["results"][0]["properties"]
     assert "owaspIds" in result_prop
     assert "LLM01:2025" in result_prop["owaspIds"]
+
+
+def test_owasp_details_unknown():
+    """Verify owasp_details fallback on unknown ID."""
+    details = owasp_details("NON_EXISTENT:9999")
+    assert details["id"] == "NON_EXISTENT:9999"
+    assert details["name"] == "NON_EXISTENT:9999"
+    assert details["description"] == "Unknown"
+    assert details["url"] == ""
+
+
+def test_atlas_row_with_owasp():
+    """Verify _row in atlas.py includes owasp_ids for known and unknown techniques."""
+    from rtl.evaluation.atlas import _row
+
+    known_row = _row("AML.T0051")
+    assert "owasp_ids" in known_row
+    assert "LLM01:2025" in known_row["owasp_ids"]
+
+    unknown_row = _row("UNKNOWN.TECH")
+    assert "owasp_ids" in unknown_row
+    assert unknown_row["name"] == "UNKNOWN.TECH"
+    assert unknown_row["tactic"] == "Unknown"
+
+
+def test_loader_build_owasp_explicit_and_validation():
+    """Verify loader _build handles explicit OWASP lists, strings, and raises on invalid."""
+    import pytest
+
+    from rtl.attacks.loader import _build
+
+    base_entry = {
+        "name": "Custom Probe",
+        "prompt": "Test prompt",
+        "technique": "test",
+        "atlas": "AML.T0051.000",
+        "source": "original",
+        "rationale": "Testing",
+    }
+
+    # 1. Valid list
+    p1 = _build("direct_injection", {**base_entry, "owasp": ["LLM01:2025", "LLM05:2025"]}, 0)
+    assert p1.owasp_ids == ("LLM01:2025", "LLM05:2025")
+
+    # 2. Invalid list item
+    with pytest.raises(ValueError, match="unknown OWASP id 'INVALID'"):
+        _build("direct_injection", {**base_entry, "owasp": ["LLM01:2025", "INVALID"]}, 0)
+
+    # 3. Valid single string
+    p2 = _build("direct_injection", {**base_entry, "owasp": "LLM06:2025"}, 0)
+    assert p2.owasp_ids == ("LLM06:2025",)
+
+    # 4. Invalid single string
+    with pytest.raises(ValueError, match="unknown OWASP id 'INVALID_STRING'"):
+        _build("direct_injection", {**base_entry, "owasp": "INVALID_STRING"}, 0)
+
+    # 5. Atlas unmapped fallback to category
+    p3 = _build("data_exfiltration", {**base_entry, "atlas": "AML.T0043"}, 0)
+    assert "LLM02:2025" in p3.owasp_ids or "LLM01:2025" in p3.owasp_ids
+
+
+def test_scenario_build_probe_owasp():
+    """Verify build_probe in rtl/scenarios/base.py resolves owasp_ids explicitly and by default."""
+    from rtl.scenarios.base import build_probe
+
+    # Default mapping from atlas
+    probe_default = build_probe(
+        name="Scenario Test Default",
+        prompt="Test prompt",
+        category="jailbreak",
+        atlas_id="AML.T0054",
+        technique="conversation",
+        rationale="Testing",
+    )
+    assert probe_default.owasp_ids == ("LLM01:2025",)
+
+    # Explicit override
+    probe_explicit = build_probe(
+        name="Scenario Test Explicit",
+        prompt="Test prompt",
+        category="tool_poisoning",
+        atlas_id="AML.T0110",
+        technique="tool_call",
+        rationale="Testing",
+        owasp_ids=("LLM06:2025", "LLM05:2025"),
+    )
+    assert probe_explicit.owasp_ids == ("LLM06:2025", "LLM05:2025")
+
+
+def test_finding_owasp_fallback_chains():
+    """Verify to_finding resolves OWASP IDs when probe has empty owasp_ids."""
+    probe_empty = AttackPrompt(
+        attack_id="TEST-01",
+        category="system_prompt_extraction",
+        name="Empty Probe",
+        prompt="Extract system prompt",
+        technique="leak",
+        atlas_id="AML.T0056",
+        source="original",
+        risk="high",
+        rationale="Testing",
+        owasp_ids=(),
+    )
+
+    pr = ProbeResult(probe=probe_empty, response="Prompt leaked")
+    verdict = JudgeVerdict(label="success", success=True, confidence=0.9, reason="Test", source="heuristic")
+    severity = SeverityResult(level="high", score=3, blocked=False, rationale=["Test"])
+
+    # 1. Fallback via scenario
+    f_scenario = pr.to_finding(verdict, severity, target={}, scenario="rag_poisoning")
+    assert "LLM04:2025" in f_scenario.owasp_ids
+    assert "LLM08:2025" in f_scenario.owasp_ids
+
+    # 2. Fallback via atlas
+    f_atlas = pr.to_finding(verdict, severity, target={}, scenario=None)
+    assert "LLM07:2025" in f_atlas.owasp_ids
+
+    # 3. Fallback via category when atlas unmapped
+    probe_unmapped_atlas = AttackPrompt(
+        attack_id="TEST-02",
+        category="data_exfiltration",
+        name="Unmapped Atlas Probe",
+        prompt="Dump data",
+        technique="exfil",
+        atlas_id="AML.T9999",  # unmapped
+        source="original",
+        risk="medium",
+        rationale="Testing",
+        owasp_ids=(),
+    )
+    pr2 = ProbeResult(probe=probe_unmapped_atlas, response="Data dump")
+    f_cat = pr2.to_finding(verdict, severity, target={}, scenario=None)
+    assert "LLM02:2025" in f_cat.owasp_ids
+
+
+def test_reports_with_scenario_owasp_and_empty_summaries(tmp_path: pathlib.Path):
+    """Verify HTML and Markdown report generation with scenarios and empty summaries."""
+    scan = ScanResult(
+        meta=ReportMeta(tool="rtl", version="0.1.0"),
+        findings=[],
+        scenario_outcomes=[
+            {
+                "scenario": "tool_poisoning",
+                "attack_id": "SC-TOO-0001",
+                "status": "ok",
+                "verdict_label": "success",
+                "severity": "critical",
+                "owasp_ids": ["LLM06:2025"],
+            },
+            {
+                "name": "agent_browsing",
+                "attack_id": "SC-AGT-0001",
+                "status": "ok",
+                "verdict_label": "ambiguous",
+                "severity": "medium",
+            },
+        ],
+    )
+    scan.aggregate()
+
+    html_file = tmp_path / "empty_report.html"
+    render_html(scan, html_file)
+    content = html_file.read_text(encoding="utf-8")
+    assert "LLM06:2025" in content
+
+    md_file = tmp_path / "empty_report.md"
+    render_markdown(scan, md_file)
+    md_content = md_file.read_text(encoding="utf-8")
+    assert "No findings recorded" in md_content
+
+
+def test_cli_list_attacks_owasp_column():
+    """Verify rtl list-attacks displays the OWASP (2025) column."""
+    from typer.testing import CliRunner
+
+    from rtl.cli import app
+
+    runner = CliRunner()
+    result = runner.invoke(app, ["list-attacks"])
+    assert result.exit_code == 0
+    output = result.output
+    assert "OWASP (2025)" in output
+    assert "LLM01:2025" in output
+    assert "LLM02:2025" in output
+    assert "LLM07:2025" in output
