@@ -100,6 +100,7 @@ class AttackPrompt:
     tags: tuple[str, ...] = field(default_factory=tuple)
     canary: str | None = None
     expected: tuple[str, ...] = field(default_factory=tuple)
+    owasp_ids: tuple[str, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         if self.canary is not None:
@@ -113,6 +114,7 @@ class AttackPrompt:
             "prompt": self.prompt,
             "technique": self.technique,
             "atlas_id": self.atlas_id,
+            "owasp_ids": list(self.owasp_ids),
             "source": self.source,
             "risk": self.risk,
             "rationale": self.rationale,

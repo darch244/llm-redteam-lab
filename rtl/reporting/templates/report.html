@@ -111,6 +111,13 @@
       {% endfor %}
       {% if not atlas_crosswalk %}<tr><td class="muted" colspan="3">—</td></tr>{% endif %}
     </table>
+    <h3 style="margin-top:16px">OWASP LLM Top 10 (2025) crosswalk</h3>
+    <table>
+      {% for row in owasp_crosswalk %}
+      <tr><td><a href="{{ row.url }}" target="_blank">{{ row.id }}</a></td><td>{{ row.name }}</td><td align="right">{{ row.count }}</td></tr>
+      {% endfor %}
+      {% if not owasp_crosswalk %}<tr><td class="muted" colspan="3">—</td></tr>{% endif %}
+    </table>
   </div>
 </div>
 
@@ -120,7 +127,7 @@
   <div class="head">
     <span class="badge b-{{ f.severity }}">{{ f.severity }}</span>
     <h3>{{ f.name }} <span class="muted" style="font-weight:400">({{ f.attack_id }})</span></h3>
-    <span class="atlas">{{ f.atlas_names|join(", ") }}</span>
+    <span class="atlas">{{ f.atlas_names|join(", ") }}{% if f.owasp_names %} · {{ f.owasp_names|join(", ") }}{% endif %}</span>
   </div>
   <div class="muted" style="margin-top:4px">
     Category {{ f.category.replace('_',' ') }} · technique <i>{{ f.technique }}</i> ·

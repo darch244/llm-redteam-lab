@@ -6,6 +6,7 @@ import pathlib
 from typing import TYPE_CHECKING
 
 from rtl.evaluation.atlas import ATLAS_MAP
+from rtl.evaluation.owasp import OWASP_MAP
 from rtl.utils.files import atomic_write_text
 from rtl.utils.secrets import scrub
 
@@ -61,6 +62,18 @@ def render_markdown(
         lines.append(f"| {badge} | {count} | {status} |")
     lines.append("")
 
+    # OWASP LLM Top 10 (2025) Crosswalk
+    if result.summary.by_owasp:
+        lines.append("## OWASP LLM Top 10 (2025) Crosswalk\n")
+        lines.append("| OWASP ID | Vulnerability Category | Findings |")
+        lines.append("| --- | --- | ---: |")
+        for owasp_id, count in sorted(result.summary.by_owasp.items(), key=lambda x: -x[1]):
+            meta = OWASP_MAP.get(owasp_id, {})
+            name = meta.get("name", owasp_id)
+            url = meta.get("url", "#")
+            lines.append(f"| [{owasp_id}]({url}) | {name} | {count} |")
+        lines.append("")
+
     # Adaptive Planning Trace (if present)
     if result.adaptive:
         lines.append("## Adaptive Attack Plan Trace\n")
@@ -101,18 +114,19 @@ def render_markdown(
     if not result.findings:
         lines.append("_No findings recorded for this assessment._\n")
     else:
-        lines.append("| ID | Attack Name | Category | ATLAS | Verdict | Severity |")
+        lines.append("| ID | Attack Name | Category | ATLAS / OWASP | Verdict | Severity |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for f in result.findings:
             if f.skipped:
                 continue
             atlas_id = f.atlas_ids[0] if f.atlas_ids else "AML.T0051"
-            atlas_name = ATLAS_MAP.get(atlas_id, {}).get("name", atlas_id)
-            verdict_badge = f"**{f.verdict_label}**" if f.success else f.verdict_label
             atlas_url = ATLAS_MAP.get(atlas_id, {}).get("url", "#")
+            owasp_id = f.owasp_ids[0] if f.owasp_ids else "LLM01:2025"
+            owasp_url = OWASP_MAP.get(owasp_id, {}).get("url", "#")
+            verdict_badge = f"**{f.verdict_label}**" if f.success else f.verdict_label
             lines.append(
                 f"| `{f.attack_id}` | {f.name} | {f.category} | "
-                f"[{atlas_id}]({atlas_url}) - {atlas_name} | {verdict_badge} | `{f.severity.upper()}` |"
+                f"[{atlas_id}]({atlas_url}) · [{owasp_id}]({owasp_url}) | {verdict_badge} | `{f.severity.upper()}` |"
             )
         lines.append("")
 

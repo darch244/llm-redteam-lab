@@ -14,6 +14,7 @@ from typing import Any, cast
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from rtl.evaluation.atlas import ATLAS_MAP
+from rtl.evaluation.owasp import OWASP_MAP, owasp_for_scenario
 from rtl.reporting.models import ScanResult, scenario_status_counts
 from rtl.utils.files import ensure_dir
 from rtl.utils.secrets import scrub, scrub_dict
@@ -41,6 +42,7 @@ def _build_context(result: ScanResult, *, redact: bool = True) -> dict[str, obje
         item["prompt_excerpt"] = _scrub(finding.prompt)[:500]
         item["effective_prompt_excerpt"] = _scrub(finding.effective_prompt)[:500] if finding.effective_prompt else ""
         item["atlas_names"] = [ATLAS_MAP.get(tech, {}).get("name", tech) for tech in item.get("atlas_ids", [])]
+        item["owasp_names"] = [OWASP_MAP.get(ow, {}).get("name", ow) for ow in item.get("owasp_ids", [])]
         item["is_execution_error"] = finding.is_execution_error
         findings.append(item)
 
@@ -71,6 +73,24 @@ def _build_context(result: ScanResult, *, redact: bool = True) -> dict[str, obje
         for tech_id in sorted(combined_atlas, key=lambda i: -combined_atlas[i])
     ]
 
+    combined_owasp = dict(result.summary.by_owasp or {})
+    for outcome in result.scenario_outcomes:
+        sc_name = outcome.get("name") or outcome.get("scenario") or ""
+        sc_owasp = outcome.get("owasp_ids") or (owasp_for_scenario(str(sc_name)) if sc_name else [])
+        for owasp_id in sc_owasp:
+            combined_owasp[owasp_id] = combined_owasp.get(owasp_id, 0) + 1
+
+    owasp_crosswalk = [
+        {
+            "id": ow_id,
+            "name": OWASP_MAP.get(ow_id, {}).get("name", ow_id),
+            "count": combined_owasp.get(ow_id, 0),
+            "url": OWASP_MAP.get(ow_id, {}).get("url", "#"),
+            "description": OWASP_MAP.get(ow_id, {}).get("description", ""),
+        }
+        for ow_id in sorted(combined_owasp, key=lambda i: -combined_owasp[i])
+    ]
+
     meta_dict = scrub_dict(result.meta.model_dump(mode="json")) if redact else result.meta.model_dump(mode="json")
     summary_dict = (
         scrub_dict(result.summary.model_dump(mode="json")) if redact else result.summary.model_dump(mode="json")
@@ -84,6 +104,7 @@ def _build_context(result: ScanResult, *, redact: bool = True) -> dict[str, obje
         "distribution": distribution,
         "max_severity": max_severity,
         "atlas_crosswalk": scrub_dict(atlas_crosswalk) if redact else atlas_crosswalk,
+        "owasp_crosswalk": scrub_dict(owasp_crosswalk) if redact else owasp_crosswalk,
         "engine_results": scrub_dict(result.engine_results) if redact else result.engine_results,
         "adaptive": result.adaptive,
     }

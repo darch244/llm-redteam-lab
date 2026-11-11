@@ -31,7 +31,7 @@ IMPLEMENT:
 7. Add deterministic offline tests for allowed calls, malicious/unauthorized
    calls, unknown tools, malformed arguments, empty/error responses, bounded
    execution, and evidence-aware verdicts.
-8. Update AUDIT_IMPLEMENTATION_ROADMAP.md with actual behavior and limitations.
+8. Update docs/audit/AUDIT_IMPLEMENTATION_ROADMAP.md with actual behavior and limitations.
 
 VERIFY:
 Run focused tests, the complete pytest suite with coverage, Ruff lint,

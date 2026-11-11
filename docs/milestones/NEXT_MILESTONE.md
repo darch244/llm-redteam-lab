@@ -10,7 +10,7 @@ RULES:
 - Do not claim a capability works unless implemented and verified.
 
 STEP 1 — AUDIT:
-- Inspect git status, the current diff, and AUDIT_IMPLEMENTATION_ROADMAP.md.
+- Inspect git status, the current diff, and docs/audit/AUDIT_IMPLEMENTATION_ROADMAP.md.
 - Trace the real attack path from scenario generation through target execution, evidence collection, judging, and reporting.
 - Identify the highest-impact missing or weak attack capability.
 - Determine whether existing multi-turn attacks, adaptive follow-ups, prompt injection, jailbreak, RAG poisoning, and agent/tool attacks are implemented or stubs.
@@ -29,7 +29,7 @@ Requirements:
 - Use the existing evidence/judge pipeline; never classify success based on a keyword alone.
 - Add deterministic offline regression tests for success, refusal, errors, malformed results, and stopping limits.
 - Do not weaken existing assertions or quality gates.
-- Update AUDIT_IMPLEMENTATION_ROADMAP.md with actual implementation details and limitations.
+- Update docs/audit/AUDIT_IMPLEMENTATION_ROADMAP.md with actual implementation details and limitations.
 
 STEP 3 — VERIFY:
 Run focused tests, then the full pytest suite with coverage, Ruff lint, Ruff format --check, mypy, and git diff --check.

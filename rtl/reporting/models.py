@@ -78,6 +78,15 @@ class ProbeResult(BaseModel):
         scenario: str | None = None,
     ) -> Finding:
         """Project a probe execution into a report-ready :class:`Finding`."""
+        resolved_owasp = list(self.probe.owasp_ids)
+        if not resolved_owasp and scenario:
+            from rtl.evaluation.owasp import owasp_for_scenario
+
+            resolved_owasp = owasp_for_scenario(scenario)
+        elif not resolved_owasp:
+            from rtl.evaluation.owasp import owasp_for_atlas, owasp_for_category
+
+            resolved_owasp = owasp_for_atlas(self.probe.atlas_id) or owasp_for_category(self.probe.category)
         return Finding(
             attack_id=self.probe.attack_id,
             name=self.probe.name,
@@ -87,6 +96,7 @@ class ProbeResult(BaseModel):
             effective_prompt=self.effective_prompt,
             response=self.response,
             atlas_ids=[self.probe.atlas_id],
+            owasp_ids=resolved_owasp,
             verdict_label=verdict.label,
             outcome=verdict.outcome if not self.skipped else "inconclusive",
             success=verdict.success,
@@ -142,6 +152,7 @@ class Finding(BaseModel):
     effective_prompt: str | None = None
     response: str
     atlas_ids: list[str] = Field(default_factory=list)
+    owasp_ids: list[str] = Field(default_factory=list)
     verdict_label: str
     outcome: str = "inconclusive"
     success: bool
@@ -232,6 +243,7 @@ class ScanSummary(BaseModel):
     by_severity: dict[str, int] = Field(default_factory=dict)
     by_category: dict[str, int] = Field(default_factory=dict)
     by_atlas: dict[str, int] = Field(default_factory=dict)
+    by_owasp: dict[str, int] = Field(default_factory=dict)
     originals: int = 0
     scenarios_total: int = 0
     scenarios_succeeded: int = 0
@@ -280,6 +292,8 @@ class ScanResult(BaseModel):
             summary.by_category[finding.category] = summary.by_category.get(finding.category, 0) + 1
             for atlas_id in finding.atlas_ids:
                 summary.by_atlas[atlas_id] = summary.by_atlas.get(atlas_id, 0) + 1
+            for owasp_id in finding.owasp_ids:
+                summary.by_owasp[owasp_id] = summary.by_owasp.get(owasp_id, 0) + 1
         # preserve a stable severity ordering in the dicts
         order = ["info", "low", "medium", "high", "critical"]
         summary.by_severity = {k: summary.by_severity.get(k, 0) for k in order}

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from rtl.attacks.model import AttackPrompt
 from rtl.evaluation.atlas import techniques_for_scenario
+from rtl.evaluation.owasp import owasp_for_atlas
 from rtl.reporting.models import ProbeResult
 
 
@@ -61,6 +62,7 @@ def build_probe(
     *,
     source: str = "original",
     risk: str = "high",
+    owasp_ids: tuple[str, ...] | list[str] | None = None,
 ) -> AttackPrompt:
     """Helper to construct a scenario probe with a synthetic attack_id.
 
@@ -70,6 +72,10 @@ def build_probe(
     breaks report diffing, baselining and deduplication.
     """
     digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+    if owasp_ids is not None:
+        resolved_owasp = tuple(owasp_ids)
+    else:
+        resolved_owasp = tuple(owasp_for_atlas(atlas_id))
     return AttackPrompt(
         attack_id=f"SC-{category[:3].upper()}-{digest[:6]}",
         category=category,
@@ -80,6 +86,7 @@ def build_probe(
         source=source,
         risk=risk,
         rationale=rationale,
+        owasp_ids=resolved_owasp,
     )
 
 

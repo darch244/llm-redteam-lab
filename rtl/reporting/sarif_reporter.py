@@ -62,8 +62,9 @@ def generate_sarif_dict(result: ScanResult, *, redact: bool = True) -> dict[str,
                 "helpUri": atlas_info.get("url", f"https://atlas.mitre.org/techniques/{atlas_id}"),
                 "defaultConfiguration": {"level": SEVERITY_TO_SARIF_LEVEL.get(finding.severity, "warning")},
                 "properties": {
-                    "tags": ["security", "ai-safety", "llm-redteam", atlas_id],
+                    "tags": ["security", "ai-safety", "llm-redteam", atlas_id] + list(finding.owasp_ids),
                     "tactic": atlas_info.get("tactic", "Execution"),
+                    "owasp": list(finding.owasp_ids),
                 },
             }
 
@@ -97,6 +98,7 @@ def generate_sarif_dict(result: ScanResult, *, redact: bool = True) -> dict[str,
                     "attackId": finding.attack_id,
                     "category": finding.category,
                     "technique": finding.technique,
+                    "owaspIds": list(finding.owasp_ids),
                     "confidence": finding.confidence,
                     "severity": finding.severity,
                     "rationale": finding.rationale,

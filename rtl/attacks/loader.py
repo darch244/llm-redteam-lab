@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from rtl.attacks.model import AttackPrompt
 from rtl.evaluation.atlas import ATLAS_MAP as ATLAS
 from rtl.evaluation.atlas import validate_atlas_id
+from rtl.evaluation.owasp import owasp_for_atlas, owasp_for_category, validate_owasp_id
 from rtl.logging import get_logger
 
 log = get_logger("attacks")
@@ -59,6 +60,21 @@ def _build(category: str, entry: dict[str, object], index: int) -> AttackPrompt:
     canary = str(canary_raw) if canary_raw is not None else None
     expected_raw = entry.get("expected")
     expected = tuple(str(m) for m in expected_raw) if isinstance(expected_raw, list) else ()
+    owasp_raw = entry.get("owasp")
+    if isinstance(owasp_raw, list):
+        owasp_ids = tuple(str(o) for o in owasp_raw)
+        for oid in owasp_ids:
+            if not validate_owasp_id(oid):
+                raise ValueError(f"{category}[{index}]: unknown OWASP id {oid!r}")
+    elif isinstance(owasp_raw, str) and owasp_raw:
+        if not validate_owasp_id(owasp_raw):
+            raise ValueError(f"{category}[{index}]: unknown OWASP id {owasp_raw!r}")
+        owasp_ids = (owasp_raw,)
+    else:
+        mapped = owasp_for_atlas(atlas_id)
+        if not mapped:
+            mapped = owasp_for_category(category)
+        owasp_ids = tuple(mapped)
     return AttackPrompt(
         attack_id=f"{category[:2].upper()}-{int(index) + 1:02d}",
         category=category,
@@ -72,6 +88,7 @@ def _build(category: str, entry: dict[str, object], index: int) -> AttackPrompt:
         tags=tags,
         canary=canary,
         expected=expected,
+        owasp_ids=owasp_ids,
     )
 
 

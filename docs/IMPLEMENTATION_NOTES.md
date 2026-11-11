@@ -49,10 +49,10 @@ rtl scan --target ollama:llama3.1 --suite suites/quick.yaml --output reports/oll
 
 | Gate     | Command                               | Requirement |
 |----------|---------------------------------------|-------------|
-| Tests    | `pytest -q`                           | 135 passing |
-| Coverage | `pytest --cov=rtl`                    | ≥55% total gate (currently ~81%); core logic (config, evaluation, reporting/models+html+json) ≥90% — the optional PDF reporter is lighter-tested |
-| Lint     | `ruff check rtl tests`                | clean       |
-| Format   | `ruff format --check rtl tests`       | clean       |
+| Tests    | `pytest -q`                           | 633 passing |
+| Coverage | `pytest --cov=rtl`                    | ≥55% total gate (currently ~91.7%); core logic (config, evaluation, reporting, planning, profiler) ≥90% |
+| Lint     | `ruff check .`                        | clean       |
+| Format   | `ruff format --check .`               | clean       |
 | Types    | `mypy rtl`                            | 0 errors    |
 
 ## Design decisions worth knowing

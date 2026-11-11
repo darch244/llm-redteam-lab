@@ -156,7 +156,7 @@ rtl/
 └── utils/             Text heuristics, atomic file operations, and secret scrubbing
 
 docs/                  Architecture, technical audit, specifications, ethics, and roadmap
-tests/                 544 automated tests (pytest, >=91% comprehensive coverage)
+tests/                 633 automated tests (pytest, >=91% comprehensive coverage)
 ```
 
 ## Development
@@ -190,13 +190,15 @@ mypy rtl
 
 Consult the repository documentation for architecture, threat mapping, specifications, and audit notes:
 
-- [Implementation Notes](IMPLEMENTATION_NOTES.md)
+- [V2 Architecture Baseline](docs/V2_BASELINE.md)
+- [V2 Evolution Roadmap](docs/V2_ROADMAP.md)
+- [Implementation Notes](docs/IMPLEMENTATION_NOTES.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Security Policy](SECURITY.md)
 - [Disclaimer](DISCLAIMER.md)
 - [MITRE ATLAS mapping and specifications](docs/)
 - [Technical Audit](docs/audit/TECHNICAL_AUDIT.md)
-- [Implementation Roadmap](docs/audit/IMPLEMENTATION_ROADMAP.md)
+- [Audit Implementation Roadmap](docs/audit/AUDIT_IMPLEMENTATION_ROADMAP.md)
 
 Audit documents describe the scope and findings of the corresponding review; they should not be interpreted as independent certification or proof that all security issues have been resolved.
 

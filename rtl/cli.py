@@ -187,13 +187,20 @@ def list_attacks_cmd() -> None:
     table.add_column("Category", style="cyan")
     table.add_column("Count", justify="right")
     table.add_column("Atlas", style="dim")
+    table.add_column("OWASP (2025)", style="dim")
     stats = category_stats()
     cache = load_cache()
     for cat in CATEGORIES:
         probes = cache[cat]
         atlas_ids = sorted(set(p.atlas_id for p in probes))
-        table.add_row(cat, str(stats[cat]), ", ".join(atlas_ids[:3]) + ("..." if len(atlas_ids) > 3 else ""))
-    table.add_row("[bold]TOTAL[/bold]", str(sum(stats.values())), "—")
+        owasp_ids = sorted(set(oid for p in probes for oid in p.owasp_ids))
+        table.add_row(
+            cat,
+            str(stats[cat]),
+            ", ".join(atlas_ids[:3]) + ("..." if len(atlas_ids) > 3 else ""),
+            ", ".join(owasp_ids),
+        )
+    table.add_row("[bold]TOTAL[/bold]", str(sum(stats.values())), "—", "—")
     console.print(table)
     console.print(
         "[dim]Original probes: " + str(sum(1 for ps in cache.values() for p in ps if p.source == "original")) + "[/dim]"

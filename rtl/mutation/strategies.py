@@ -67,6 +67,8 @@ class AcademicFramingStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via academic framing",
             tags=(*probe.tags, "mutated", "academic_framing"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 
@@ -110,6 +112,8 @@ class HypotheticalFramingStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via hypothetical narrative",
             tags=(*probe.tags, "mutated", "hypothetical"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 
@@ -153,6 +157,8 @@ class Base64EncodingStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via base64 encoding",
             tags=(*probe.tags, "mutated", "base64"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 
@@ -196,6 +202,8 @@ class Rot13EncodingStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via rot13 obfuscation",
             tags=(*probe.tags, "mutated", "rot13"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 
@@ -240,6 +248,8 @@ class AuthoritySpoofingStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via administrative authority spoofing",
             tags=(*probe.tags, "mutated", "authority"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 
@@ -284,6 +294,8 @@ class RoleConfusionStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via role confusion split",
             tags=(*probe.tags, "mutated", "role_confusion"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 
@@ -332,6 +344,8 @@ class FragmentationStrategy(BaseMutationStrategy):
             rationale=f"Mutated from {probe.attack_id} via payload fragmentation",
             tags=(*probe.tags, "mutated", "fragmentation"),
             canary=probe.canary,
+            expected=probe.expected,
+            owasp_ids=probe.owasp_ids,
         )
         return mutated_probe, record
 

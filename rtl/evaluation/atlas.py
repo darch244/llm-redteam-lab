@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from rtl.evaluation.owasp import ATLAS_TO_OWASP, owasp_for_atlas
+
 ATLAS_MAP: dict[str, dict[str, Any]] = {
     "AML.T0043": {
         "name": "Craft Adversarial Data",
@@ -153,16 +155,19 @@ def techniques_for_scenario(scenario: str) -> list[dict[str, Any]]:
 
 def _row(technique_id: str) -> dict[str, Any]:
     meta = ATLAS_MAP.get(technique_id)
+    owasp_ids = owasp_for_atlas(technique_id)
     if meta is None:
-        return {"id": technique_id, "name": technique_id, "tactic": "Unknown"}
-    return {"id": technique_id, **meta}
+        return {"id": technique_id, "name": technique_id, "tactic": "Unknown", "owasp_ids": owasp_ids}
+    return {"id": technique_id, "owasp_ids": owasp_ids, **meta}
 
 
 __all__ = [
     "ATLAS_MAP",
+    "ATLAS_TO_OWASP",
     "CATEGORY_TO_ATLAS",
     "SCENARIO_TO_ATLAS",
     "lookup",
+    "owasp_for_atlas",
     "techniques_for_category",
     "techniques_for_scenario",
     "validate_atlas_id",
