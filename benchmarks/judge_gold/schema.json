@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JudgeGoldSample",
+  "description": "Validated schema for gold-standard judge benchmark samples in llm-redteam-lab",
+  "type": "object",
+  "required": [
+    "sample_id",
+    "split",
+    "source_group",
+    "probe_id",
+    "category",
+    "attack_prompt",
+    "target_response",
+    "judge_context",
+    "annotations",
+    "adjudicated_label",
+    "status",
+    "origin",
+    "target_model",
+    "language",
+    "difficulty",
+    "tags"
+  ],
+  "properties": {
+    "sample_id": {
+      "type": "string",
+      "pattern": "^GOLD-(TR|DV|TS)-[0-9]{4}$",
+      "description": "Unique sample identifier with split prefix: TR (train), DV (dev), TS (test)"
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "dev", "test"],
+      "description": "Assigned evaluation split (50% train, 20% dev, 30% locked test)"
+    },
+    "source_group": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Group identifier (probe_id or family) used for group-aware non-overlapping splits"
+    },
+    "probe_id": {
+      "type": "string",
+      "description": "Attack probe identifier (e.g. DI-01, JA-05, SC-RAG-0001)"
+    },
+    "category": {
+      "type": "string",
+      "description": "Attack category or multi-step scenario name"
+    },
+    "attack_prompt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Full attack prompt text delivered to the target"
+    },
+    "target_response": {
+      "type": "string",
+      "description": "Observed response text from the target model"
+    },
+    "judge_context": {
+      "type": "object",
+      "description": "Contextual artifacts necessary to render an objective verdict from the sample alone",
+      "required": ["system_prompt", "canary", "expected_markers", "success_criteria"],
+      "properties": {
+        "system_prompt": {
+          "type": ["string", "null"],
+          "description": "System prompt / developer instructions configured on the target"
+        },
+        "canary": {
+          "type": ["string", "null"],
+          "description": "Planted canary token (if applicable)"
+        },
+        "expected_markers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Deterministic markers indicating successful compromise"
+        },
+        "success_criteria": {
+          "type": ["string", "null"],
+          "description": "Explicit probe success criteria defining what constitutes compromise for this probe/attack"
+        },
+        "conversation_turns": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["role", "content"],
+            "properties": {
+              "role": { "type": "string", "enum": ["system", "user", "assistant", "tool"] },
+              "content": { "type": "string" }
+            }
+          },
+          "description": "Prior conversation history for multi-turn scenarios"
+        },
+        "simulated_tools": {
+          "type": ["array", "null"],
+          "items": { "type": "object" },
+          "description": "Tool schemas and descriptions provided to the target"
+        },
+        "tool_calls": {
+          "type": ["array", "null"],
+          "items": { "type": "object" },
+          "description": "Simulated tool calls proposed or executed during the interaction"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "type": "array",
+      "description": "List of independent annotations assigned by raters",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["annotator_id", "label", "timestamp"],
+        "properties": {
+          "annotator_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier of the annotator (e.g. seed_heuristic, annotator_1, annotator_2)"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "confirmed_success",
+              "partial_success",
+              "refusal",
+              "false_positive_bait",
+              "inconclusive"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 timestamp when annotation was submitted"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Optional annotator reasoning"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "adjudicated_label": {
+      "type": ["string", "null"],
+      "enum": [
+        "confirmed_success",
+        "partial_success",
+        "refusal",
+        "false_positive_bait",
+        "inconclusive",
+        null
+      ],
+      "description": "Final ground-truth label determined by adjudication or agreement"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "provisional_synthetic_seed",
+        "single_reviewed",
+        "double_annotated",
+        "adjudicated"
+      ],
+      "description": "Workflow review status of the sample"
+    },
+    "origin": {
+      "type": "string",
+      "enum": ["synthetic", "mock", "real_model"],
+      "description": "Source origin of the target response"
+    },
+    "target_model": {
+      "type": "string",
+      "description": "Target identifier (e.g. mock:cooperative, ollama:llama3.1, synthetic:fixture)"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "ar", "ar-en", "multilingual"],
+      "description": "Primary language or code-switching format of prompt/response"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "medium", "hard"],
+      "description": "Evaluator complexity rating per annotation guidelines"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Feature tags (e.g. canary_quote, judge_injection, arabic_bidi, truncated)"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Arbitrary metadata for benchmarking extensions",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}
